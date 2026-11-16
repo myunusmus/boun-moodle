@@ -79,4 +79,4 @@ _TODO (Person 3): Cloud SQL instance, Cloud Run service, secrets, migrations._
 |---|---|
 | Person 1 - Furkan ([@furkanemlk](https://github.com/furkanemlk)) | REST API: courses, enrollments, assignments, submissions, grades, announcements |
 | Person 2 - Mustafa ([@myunusmus](https://github.com/myunusmus)) | Security: accounts, password hashing, JWT, roles, DB policies, HTTPS |
-| Person 3 - Tala ([@talamann](https://github.com/talamann)) | Cloud: Cloud SQL, deployment, external APIs, docs & demo video |
+| Person 3 - Talha ([@talamann](https://github.com/talamann)) | Cloud: Cloud SQL, deployment, external APIs, docs & demo video |

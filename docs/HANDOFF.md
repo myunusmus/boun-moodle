@@ -1,4 +1,4 @@
-# Handoff: status and next steps for Person 1 (Furkan) and Person 3 (Tala)
+# Handoff: status and next steps for Person 1 (Furkan) and Person 3 (Talha)
 
 > **For your AI assistant:** paste this file plus `AGENTS.md` into the chat (or
 > open the repo in Claude Code / Cursor / Copilot, which read `AGENTS.md`
@@ -77,7 +77,7 @@ Definition of done for every endpoint: correct status codes from `AGENTS.md`,
 tests for the success path + 400/401/403/404 (+409 where relevant), module
 docstring up to date, status in `docs/API.md` changed to ✅.
 
-## 4. Person 3 (Tala, @talamann): cloud, integrations, delivery
+## 4. Person 3 (Talha, @talamann): cloud, integrations, delivery
 
 Your files: `app/services/`, `app/api/{calendar,reading_list}.py`, `Dockerfile`,
 `docker-compose.yml`, `migrations/`, `README.md` (deployment part).
