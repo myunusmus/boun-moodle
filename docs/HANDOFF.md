@@ -1,0 +1,122 @@
+# Handoff: status and next steps for Person 1 and Person 3
+
+> **For your AI assistant:** paste this file plus `AGENTS.md` into the chat (or
+> open the repo in Claude Code / Cursor / Copilot, which read `AGENTS.md`
+> automatically), then give it one task from your checklist below at a time.
+> A good prompt: *"Read AGENTS.md, docs/HANDOFF.md and docs/API.md. I am Person 1.
+> Implement `app/api/enrollments.py` following `app/api/courses.py`, add
+> `tests/test_enrollments.py`, run pytest, and update the status in docs/API.md."*
+
+## 1. What already exists (skeleton, 2026-11-16)
+
+Working and tested (`pytest -q` -> 10 passed):
+
+- **App structure**: application factory, config from env vars, `.env.example`,
+  uniform JSON errors (`APIError`, `ExternalServiceError`), pagination and
+  validation helpers, `flask init-db` and `flask seed` commands.
+- **Data model** (`app/models/`): `User` (roles student/instructor/admin,
+  Boğaziçi e-mail domains), `Course` (unique code+term+section, e.g. CMPE 322 /
+  2026-Fall / 1), `Enrollment` (with AA..FF `letter_grade`), `Assignment`,
+  `Submission` (one per student, `is_late`), `Grade`, `Announcement`,
+  `ReadingItem`. Use these; extend them if needed, but tell the team.
+- **Courses resource**: full CRUD, the **reference implementation** for every
+  other endpoint (`app/api/courses.py` + `tests/test_courses.py`).
+- **External API #1**: Nager.Date Turkish public holidays, client with
+  timeout, cache and 502 on failure (`app/services/holidays.py`), endpoint
+  `GET /api/v1/calendar/holidays`, mocked tests.
+- **Auth interface**: `login_required`, `role_required`, `current_user`,
+  `ensure_course_manager`. Internally they currently use a **development header**
+  `X-Dev-User-Id: <id>` (only when `AUTH_DEV_MODE=true`). Person 2 is replacing
+  this with JWT; **your code will not need to change** because you only use the
+  decorators.
+- **Stubs**: every other endpoint exists with its exact contract in the module
+  docstring and returns `501 Not Implemented`. Full list: `docs/API.md`.
+- Dockerfile (Cloud Run ready, gunicorn, `$PORT`), docker-compose Postgres,
+  README mapped to the grading rubric.
+
+Seed data (password `demo1234` for all): admin id 1, instructor id 2
+(Dr. Ayşe Yılmaz), students 3 (Ali Kaya, enrolled in CMPE 322) and 4 (Zeynep
+Demir, enrolled in DSAI 523), courses 1 = CMPE 322, 2 = DSAI 523.
+
+## 2. Grading reminder (what the work is for)
+
+| Item | Points | Owner |
+|---|---|---|
+| REST API, CRUD, correct status codes | 20 | Person 1 |
+| External REST service | 20 | Person 3 |
+| Cloud database | 20 | Person 3 |
+| Documentation (each file + README) | 10 | everyone |
+| Option 2: HTTPS, hash auth, accounts, DB policies | 30 | Person 2 |
+| YouTube demo, everyone explains their own part | required | everyone |
+
+## 3. Person 1: REST API core
+
+Your files: `app/api/{enrollments,assignments,submissions,grades,announcements}.py`,
+`app/models/`, matching tests. Recommended order (each one is one PR):
+
+- [ ] **Enrollments**: self-enrol (student), admin enrols anyone, 409 on duplicate,
+      404 if course missing, unenrol, list for manager, `GET /users/me/courses`,
+      `PUT .../letter-grade` (validate against `LETTER_GRADES`).
+- [ ] **Assignments**: CRUD; parse `due_at` with `utils.parse_datetime`; only
+      enrolled students and the manager may read. **Holiday warning** (shared
+      with Person 3): call `holiday_on(due_at.date())` from
+      `app.services.holidays`; contract is in the `assignments.py` docstring.
+      This integration is what the graders will see as "external API improves the app".
+- [ ] **Submissions**: create-or-update (201 first time, 200 on resubmit), set
+      `is_late`, 403 if not enrolled, student sees only own submissions.
+- [ ] **Grades**: `PUT /submissions/<sid>/grade`, check `0 <= points <= max_points`,
+      course grade list (manager: everyone, student: own).
+- [ ] **Announcements**: list/create/delete.
+- [ ] Small helper worth adding to `app/api/_access.py`: `is_enrolled(user, course)`
+      and `ensure_can_view_course(course)` (enrolled OR manager OR admin), since
+      four resources need it.
+- [ ] (Nice to have) Swagger UI with `flasgger`, so the video can show the API
+      in a browser. Agree with the team before adding the dependency.
+
+Definition of done for every endpoint: correct status codes from `AGENTS.md`,
+tests for the success path + 400/401/403/404 (+409 where relevant), module
+docstring up to date, status in `docs/API.md` changed to ✅.
+
+## 4. Person 3: cloud, integrations, delivery
+
+Your files: `app/services/`, `app/api/{calendar,reading_list}.py`, `Dockerfile`,
+`docker-compose.yml`, `migrations/`, `README.md` (deployment part).
+
+- [ ] **Cloud SQL**: create a PostgreSQL instance on GCP (smallest tier, same
+      region as Cloud Run, e.g. `europe-west1`), database `boun_moodle`. Share the
+      connection string with the team privately; never commit it.
+- [ ] **Migrations**: `flask --app wsgi db init`, `db migrate -m "initial"`,
+      `db upgrade` against Cloud SQL. From now on, schema changes = new migration.
+      Coordinate with Person 2: tables are created by the owner role, the app
+      later runs as the low-privilege `moodle_app` role (`db/policies.sql`).
+- [ ] **Deploy to Cloud Run**: build with the Dockerfile, connect to Cloud SQL
+      (Cloud SQL connector / `--add-cloudsql-instances` + unix socket URL),
+      set env vars (`DATABASE_URL`, `SECRET_KEY`, `JWT_SECRET_KEY`,
+      `AUTH_DEV_MODE=false`), ideally from Secret Manager. Cloud Run gives the
+      HTTPS URL Person 2 needs for the HTTPS requirement.
+- [ ] **Open Library**: implement `app/services/openlibrary.fetch_book` (endpoint
+      and response shape are in its docstring) following `holidays.py`, then the
+      three routes in `app/api/reading_list.py`, with mocked tests.
+- [ ] Help Person 1 wire the holiday warning into assignments (Section 3).
+- [ ] **README**: deployment section, live URL, example curl calls; check every
+      file has a module docstring (documentation is 10 points).
+- [ ] **Demo video** script: (1) architecture, (2) Person 1 CRUD + status codes,
+      (3) Person 2 register/login/403 for students/HTTPS/DB roles, (4) Person 3
+      Cloud SQL console + external APIs + an outage returning 502. Postman
+      collection or a `demo.sh` with curl calls makes recording easy.
+
+## 5. Person 2 (for reference, so you know what is coming)
+
+JWT login/register, replace the dev header inside `app/auth/decorators.py`
+(decorator names stay the same), Boğaziçi e-mail validation, Postgres roles +
+grants (+ optional row-level security) in `db/policies.sql`, HTTPS verification.
+After this lands, tests keep working because `TestConfig` keeps `AUTH_DEV_MODE=True`.
+
+## 6. Rules that prevent merge pain
+
+1. Branch per task, PR to `main`, green CI, one review.
+2. Don't rename the public helpers (`APIError`, `json_body`, `paginate`,
+   `login_required`, `role_required`, `current_user`, `ensure_course_manager`,
+   `holiday_on`). If you need something new, add it.
+3. Model changes: tell the team first and add a migration (after Person 3 sets them up).
+4. No secrets in git. `.env` is ignored; use `.env.example` for new variables.

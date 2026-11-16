@@ -1,0 +1,82 @@
+# BOUN Moodle
+
+A cloud-native learning management system for Boğaziçi University, built as the
+DSAI 523 (Cloud Computing and Distributed Systems) mini project.
+
+Instructors open course sections, post assignments and announcements, and grade
+submissions; students enrol, submit work and follow their grades - all through a
+versioned REST API backed by a cloud PostgreSQL database.
+
+## How the project meets the requirements
+
+| Requirement | Where |
+|---|---|
+| REST API with CRUD + correct status codes | `app/api/` - see [docs/API.md](docs/API.md) |
+| External REST services | Nager.Date (Turkish public holidays -> due-date warnings), Open Library (course reading lists) - `app/services/` |
+| Cloud database | PostgreSQL on Google Cloud SQL via SQLAlchemy (`DATABASE_URL`) |
+| Documentation | Docstrings in every module + this README |
+| Option 2: HTTPS | Served by Cloud Run (managed TLS, HTTP -> HTTPS) |
+| Option 2: hash-based authentication | Salted password hashes + JWT - `app/auth/` |
+| Option 2: user accounts & access management | Roles `student` / `instructor` / `admin`, `@role_required` |
+| Option 2: role-based DB policies | Least-privilege Postgres roles - `db/policies.sql` |
+
+## Architecture
+
+```
+client (curl / Postman / UI)
+        │ HTTPS
+        ▼
+Cloud Run ── Flask app (gunicorn) ──► Cloud SQL (PostgreSQL)
+                    │
+                    ├──► date.nager.at   (public holidays)
+                    └──► openlibrary.org (book metadata)
+```
+
+```
+app/
+  __init__.py      application factory
+  config.py        settings from environment variables
+  errors.py        uniform JSON errors, APIError / ExternalServiceError
+  utils.py         body validation, pagination
+  models/          SQLAlchemy models (users, courses, assignments, ...)
+  api/             REST resources, one blueprint per resource
+  auth/            authentication + role-based access control
+  services/        clients for external REST APIs
+  cli.py           flask init-db / seed
+db/policies.sql    Postgres roles and grants
+tests/             pytest suite (external APIs mocked)
+```
+
+## Running locally
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env
+flask --app wsgi init-db
+flask --app wsgi seed          # demo users, password: demo1234
+flask --app wsgi run --debug   # http://127.0.0.1:5000
+pytest -q
+```
+
+Until JWT login is finished, local requests authenticate with the development
+header `X-Dev-User-Id: <user id>` (only when `AUTH_DEV_MODE=true`):
+
+```bash
+curl http://127.0.0.1:5000/api/v1/courses
+curl -X POST http://127.0.0.1:5000/api/v1/courses -H 'X-Dev-User-Id: 2' \
+     -H 'Content-Type: application/json' \
+     -d '{"code": "CMPE 451", "title": "Software Engineering", "term": "2026-Fall"}'
+```
+
+## Deployment
+
+_TODO (Person 3): Cloud SQL instance, Cloud Run service, secrets, migrations._
+
+## Team
+
+| Member | Area |
+|---|---|
+| Person 1 | REST API: courses, enrollments, assignments, submissions, grades, announcements |
+| Person 2 | Security: accounts, password hashing, JWT, roles, DB policies, HTTPS |
+| Person 3 | Cloud: Cloud SQL, deployment, external APIs, docs & demo video |

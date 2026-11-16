@@ -1,0 +1,20 @@
+-- Role-based database security for Cloud SQL (PostgreSQL)  -  owner: Person 2
+--
+-- Goal (Option 2, "Securing the database with role-based policies"):
+--   * the Flask app connects as a LOW-PRIVILEGE role, never as the postgres superuser
+--   * a separate read-only role exists for reporting / grading dashboards
+--   * (stretch) Row-Level Security so a student session can only read its own rows
+--
+-- TODO(Person 2): fill in and apply with
+--   psql "$ADMIN_DATABASE_URL" -f db/policies.sql
+--
+-- Sketch:
+-- CREATE ROLE moodle_app      LOGIN PASSWORD '...';   -- used in DATABASE_URL
+-- CREATE ROLE moodle_readonly LOGIN PASSWORD '...';
+-- REVOKE ALL ON SCHEMA public FROM PUBLIC;
+-- GRANT USAGE ON SCHEMA public TO moodle_app, moodle_readonly;
+-- GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO moodle_app;
+-- GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO moodle_app;
+-- GRANT SELECT ON ALL TABLES IN SCHEMA public TO moodle_readonly;
+-- -- the app may not change the schema; migrations run as the owner role
+-- ALTER TABLE grades ENABLE ROW LEVEL SECURITY; ...

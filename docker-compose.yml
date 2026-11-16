@@ -1,0 +1,16 @@
+# Local Postgres that behaves like Cloud SQL.  Usage:
+#   docker compose up -d db
+#   DATABASE_URL=postgresql+psycopg2://moodle:moodle@localhost:5432/boun_moodle flask --app wsgi init-db
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: moodle
+      POSTGRES_PASSWORD: moodle
+      POSTGRES_DB: boun_moodle
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:

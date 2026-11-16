@@ -1,0 +1,8 @@
+Flask==3.1.*
+Flask-SQLAlchemy==3.1.*
+Flask-Migrate==4.*
+Flask-JWT-Extended==4.*
+requests==2.*
+python-dotenv==1.*
+gunicorn==23.*
+psycopg2-binary==2.9.*

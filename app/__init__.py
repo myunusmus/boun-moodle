@@ -1,0 +1,47 @@
+"""BOUN Moodle - application factory.
+
+`create_app()` wires together configuration, extensions (database, migrations,
+JWT), JSON error handlers, the versioned REST API blueprint and CLI commands.
+"""
+from __future__ import annotations
+
+from dotenv import load_dotenv
+
+# Load .env BEFORE importing config, because Config reads os.environ at import time.
+load_dotenv()
+
+from flask import Flask, jsonify  # noqa: E402
+
+from .config import Config  # noqa: E402
+from .extensions import db, jwt, migrate  # noqa: E402
+
+
+def create_app(config_object: type = Config) -> Flask:
+    """Create and configure a Flask application instance."""
+    app = Flask(__name__)
+    app.config.from_object(config_object)
+    app.json.sort_keys = False      # keep fields in the order to_dict() defines
+    app.json.ensure_ascii = False   # return "Ayşe", not "Ay\u015fe"
+
+    db.init_app(app)
+    migrate.init_app(app, db)
+    jwt.init_app(app)
+
+    # Import models so SQLAlchemy / Flask-Migrate know every table.
+    from . import models  # noqa: F401
+
+    from .errors import register_error_handlers
+    register_error_handlers(app)
+
+    from .api import api_bp
+    app.register_blueprint(api_bp)
+
+    from .cli import register_cli
+    register_cli(app)
+
+    @app.get("/health")
+    def health():
+        """Liveness probe used by Cloud Run / load balancers."""
+        return jsonify(status="ok"), 200
+
+    return app
