@@ -61,4 +61,4 @@ Shared files (`app/__init__.py`, `config.py`, `errors.py`, `utils.py`,
 
 ## Git workflow
 Branch per feature (`p1/enrollments`, `p2/jwt-login`, `p3/cloud-sql`), open a PR
-to `main`, run `pytest -q` locally (CI will be added), one teammate reviews.
+to `main`, CI (`.github/workflows/tests.yml`) must be green, one teammate reviews.

@@ -9,7 +9,7 @@
 
 ## 1. What already exists (skeleton, 2026-11-16)
 
-Working and tested (`pytest -q` -> 10 passed):
+Working and tested (`pytest -q` -> 10 passed, CI on GitHub Actions):
 
 - **App structure**: application factory, config from env vars, `.env.example`,
   uniform JSON errors (`APIError`, `ExternalServiceError`), pagination and
