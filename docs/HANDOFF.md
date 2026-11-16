@@ -1,4 +1,4 @@
-# Handoff: status and next steps for Person 1 and Person 3
+# Handoff: status and next steps for Person 1 (Furkan) and Person 3 (Tala)
 
 > **For your AI assistant:** paste this file plus `AGENTS.md` into the chat (or
 > open the repo in Claude Code / Cursor / Copilot, which read `AGENTS.md`
@@ -49,7 +49,7 @@ Demir, enrolled in DSAI 523), courses 1 = CMPE 322, 2 = DSAI 523.
 | Option 2: HTTPS, hash auth, accounts, DB policies | 30 | Person 2 |
 | YouTube demo, everyone explains their own part | required | everyone |
 
-## 3. Person 1: REST API core
+## 3. Person 1 (Furkan, @furkanemlk): REST API core
 
 Your files: `app/api/{enrollments,assignments,submissions,grades,announcements}.py`,
 `app/models/`, matching tests. Recommended order (each one is one PR):
@@ -77,7 +77,7 @@ Definition of done for every endpoint: correct status codes from `AGENTS.md`,
 tests for the success path + 400/401/403/404 (+409 where relevant), module
 docstring up to date, status in `docs/API.md` changed to ✅.
 
-## 4. Person 3: cloud, integrations, delivery
+## 4. Person 3 (Tala, @talamann): cloud, integrations, delivery
 
 Your files: `app/services/`, `app/api/{calendar,reading_list}.py`, `Dockerfile`,
 `docker-compose.yml`, `migrations/`, `README.md` (deployment part).
@@ -105,7 +105,7 @@ Your files: `app/services/`, `app/api/{calendar,reading_list}.py`, `Dockerfile`,
       Cloud SQL console + external APIs + an outage returning 502. Postman
       collection or a `demo.sh` with curl calls makes recording easy.
 
-## 5. Person 2 (for reference, so you know what is coming)
+## 5. Person 2 (Mustafa, @myunusmus; for reference, so you know what is coming)
 
 JWT login/register, replace the dev header inside `app/auth/decorators.py`
 (decorator names stay the same), Boğaziçi e-mail validation, Postgres roles +

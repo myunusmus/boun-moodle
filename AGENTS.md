@@ -52,9 +52,9 @@ at the top of modules that use `X | None` style hints.
 - Never commit `.env`, keys, passwords or service-account JSON files.
 
 ## Ownership (stay in your lane; coordinate before editing another person's files)
-- Person 1: `app/api/{courses,enrollments,assignments,submissions,grades,announcements}.py`, `app/models/`
-- Person 2: `app/auth/`, `db/policies.sql`, HTTPS
-- Person 3: `app/services/`, `app/api/{calendar,reading_list}.py`, `Dockerfile`,
+- Person 1 (Furkan, @furkanemlk): `app/api/{courses,enrollments,assignments,submissions,grades,announcements}.py`, `app/models/`
+- Person 2 (Mustafa, @myunusmus): `app/auth/`, `db/policies.sql`, HTTPS
+- Person 3 (Tala, @talamann): `app/services/`, `app/api/{calendar,reading_list}.py`, `Dockerfile`,
   `docker-compose.yml`, migrations, deployment, `README.md`
 Shared files (`app/__init__.py`, `config.py`, `errors.py`, `utils.py`,
 `conftest.py`): small, backwards-compatible changes only, mention them in the PR.
