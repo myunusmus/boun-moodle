@@ -76,6 +76,8 @@ class Grade(db.Model):
         return {
             "id": self.id,
             "submission_id": self.submission_id,
+            "assignment_id": self.submission.assignment_id if self.submission else None,
+            "student_id": self.submission.student_id if self.submission else None,
             "points": self.points,
             "feedback": self.feedback,
             "graded_by": self.graded_by,

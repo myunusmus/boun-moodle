@@ -22,6 +22,7 @@ from ..errors import APIError
 from ..extensions import db
 from ..models import Course, User
 from ..utils import json_body, paginate, require_fields
+from ._validation import text_field
 
 bp = Blueprint("courses", __name__)
 
@@ -43,11 +44,9 @@ def _validate_and_apply(course: Course, data: dict) -> None:
     if "code" in data:
         course.code = _normalize_code(data["code"])
     if "title" in data:
-        if not str(data["title"]).strip():
-            raise APIError(400, "'title' must not be empty")
-        course.title = str(data["title"]).strip()
+        course.title = text_field(data, "title", max_len=200)
     if "description" in data:
-        course.description = data["description"]
+        course.description = text_field(data, "description", required=False)
     if "term" in data:
         if not TERM_RE.match(str(data["term"])):
             raise APIError(400, "Invalid term, expected e.g. '2026-Fall'")

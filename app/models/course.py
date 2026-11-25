@@ -62,6 +62,12 @@ class Enrollment(db.Model):
         return {
             "id": self.id,
             "user_id": self.user_id,
+            "user": {
+                "id": self.user.id,
+                "full_name": self.user.full_name,
+                "email": self.user.email,
+                "student_no": self.user.student_no,
+            } if self.user else None,
             "course_id": self.course_id,
             "letter_grade": self.letter_grade,
             "enrolled_at": iso(self.enrolled_at),
