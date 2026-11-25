@@ -89,11 +89,27 @@ Your files: `app/services/`, `app/api/{calendar,reading_list}.py`, `Dockerfile`,
       `db upgrade` against Cloud SQL. From now on, schema changes = new migration.
       Coordinate with Person 2: tables are created by the owner role, the app
       later runs as the low-privilege `moodle_app` role (`db/policies.sql`).
+- [ ] **Apply the DB role policies** (after `db upgrade`, from Person 2, PR #3).
+      Run as the `postgres` user (it owns the tables); pick two strong passwords:
+      ```bash
+      psql "postgresql://postgres:<pw>@<host>:5432/boun_moodle" \
+           -v app_password='<pw1>' -v readonly_password='<pw2>' -f db/policies.sql
+      # check: every line must say OK (changes are rolled back)
+      psql "postgresql://moodle_app:<pw1>@<host>:5432/boun_moodle" -f db/verify_policies.sql
+      ```
+      Re-run `db/policies.sql` after every migration that adds a table (it is
+      idempotent). Migrations always run as `postgres`, never as `moodle_app`.
 - [ ] **Deploy to Cloud Run**: build with the Dockerfile, connect to Cloud SQL
       (Cloud SQL connector / `--add-cloudsql-instances` + unix socket URL),
       set env vars (`DATABASE_URL`, `SECRET_KEY`, `JWT_SECRET_KEY`,
       `AUTH_DEV_MODE=false`), ideally from Secret Manager. Cloud Run gives the
       HTTPS URL Person 2 needs for the HTTPS requirement.
+      * `DATABASE_URL` must use the **`moodle_app`** user, not `postgres`.
+      * `SECRET_KEY` and `JWT_SECRET_KEY` must be real random values, the JWT
+        key at least 32 characters:
+        `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+        With `AUTH_DEV_MODE=false` and a placeholder or short key the app
+        **refuses to start** on purpose (`app/auth/secrets_check.py`, PR #2).
 - [ ] **Open Library**: implement `app/services/openlibrary.fetch_book` (endpoint
       and response shape are in its docstring) following `holidays.py`, then the
       three routes in `app/api/reading_list.py`, with mocked tests.
