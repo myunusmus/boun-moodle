@@ -2,6 +2,8 @@
 
 Base URL: `/api/v1`. All bodies are JSON. Errors always look like
 `{"error": {"status": 403, "message": "...", "details": {...}}}`.
+Authentication: `Authorization: Bearer <access_token>` from `POST /auth/login`
+(rules for register/login are in `app/auth/routes.py`).
 Lists are paginated: `?page=1&per_page=20` -> `{"items": [...], "page", "per_page", "total"}`.
 
 "Manager" = the course's instructor or an admin.
@@ -11,8 +13,8 @@ Status: ✅ done · 🚧 stub (returns 501) · ⬜ planned
 | Method | Path | Who | Success | Owner | Status |
 |---|---|---|---|---|---|
 | GET | `/health` (no prefix) | public | 200 | - | ✅ |
-| POST | `/auth/register` | public | 201 | P2 | 🚧 |
-| POST | `/auth/login` | public | 200 `{access_token}` | P2 | 🚧 |
+| POST | `/auth/register` | public | 201 / 400 / 409 | P2 | ✅ |
+| POST | `/auth/login` | public | 200 `{access_token, token_type, expires_in}` / 401 | P2 | ✅ |
 | GET | `/auth/me` | logged in | 200 | P2 | ✅ |
 | GET | `/courses?term=&dept=&instructor_id=` | public | 200 | P1 | ✅ |
 | POST | `/courses` | instructor, admin | 201 | P1 | ✅ |

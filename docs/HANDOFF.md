@@ -112,6 +112,13 @@ JWT login/register, replace the dev header inside `app/auth/decorators.py`
 grants (+ optional row-level security) in `db/policies.sql`, HTTPS verification.
 After this lands, tests keep working because `TestConfig` keeps `AUTH_DEV_MODE=True`.
 
+- [x] **JWT login/register** (`p2/jwt-login`): `POST /auth/register` (role from
+      e-mail domain, 409 on duplicate), `POST /auth/login` (Bearer token, 60 min,
+      `JWT_ACCESS_TOKEN_MINUTES`), JWT verified in `_resolve_user`. Tests in
+      `tests/test_auth.py`; a `bearer(token)` helper lives there.
+- [ ] `db/policies.sql`: `moodle_app` / `moodle_readonly` roles, grants, RLS.
+- [ ] HTTPS on Cloud Run: verify, plus HSTS / `ProxyFix`.
+
 ## 6. Rules that prevent merge pain
 
 1. Branch per task, PR to `main`, green CI, one review.
