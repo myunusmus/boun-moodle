@@ -54,20 +54,20 @@ Demir, enrolled in DSAI 523), courses 1 = CMPE 322, 2 = DSAI 523.
 Your files: `app/api/{enrollments,assignments,submissions,grades,announcements}.py`,
 `app/models/`, matching tests. Recommended order (each one is one PR):
 
-- [ ] **Enrollments**: self-enrol (student), admin enrols anyone, 409 on duplicate,
+- [x] **Enrollments**: self-enrol (student), admin enrols anyone, 409 on duplicate,
       404 if course missing, unenrol, list for manager, `GET /users/me/courses`,
       `PUT .../letter-grade` (validate against `LETTER_GRADES`).
-- [ ] **Assignments**: CRUD; parse `due_at` with `utils.parse_datetime`; only
+- [x] **Assignments**: CRUD; parse `due_at` with `utils.parse_datetime`; only
       enrolled students and the manager may read. **Holiday warning** (shared
       with Person 3): call `holiday_on(due_at.date())` from
       `app.services.holidays`; contract is in the `assignments.py` docstring.
       This integration is what the graders will see as "external API improves the app".
-- [ ] **Submissions**: create-or-update (201 first time, 200 on resubmit), set
+- [x] **Submissions**: create-or-update (201 first time, 200 on resubmit), set
       `is_late`, 403 if not enrolled, student sees only own submissions.
-- [ ] **Grades**: `PUT /submissions/<sid>/grade`, check `0 <= points <= max_points`,
+- [x] **Grades**: `PUT /submissions/<sid>/grade`, check `0 <= points <= max_points`,
       course grade list (manager: everyone, student: own).
-- [ ] **Announcements**: list/create/delete.
-- [ ] Small helper worth adding to `app/api/_access.py`: `is_enrolled(user, course)`
+- [x] **Announcements**: list/create/delete.
+- [x] Small helper worth adding to `app/api/_access.py`: `is_enrolled(user, course)`
       and `ensure_can_view_course(course)` (enrolled OR manager OR admin), since
       four resources need it.
 - [ ] (Nice to have) Swagger UI with `flasgger`, so the video can show the API
