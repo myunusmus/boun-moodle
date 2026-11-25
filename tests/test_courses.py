@@ -54,6 +54,7 @@ def test_validation_errors(client, seed):
                        json={"code": "CMPE 1", "title": "x", "term": "fall"}).status_code == 400
 
 
-def test_unimplemented_endpoint_returns_501(client, seed):
-    r = client.get("/api/v1/users/me/courses", headers=as_user(seed["students"][0]))
-    assert r.status_code == 501
+def test_unknown_course_returns_404(client, seed):
+    r = client.get("/api/v1/courses/999")
+    assert r.status_code == 404
+    assert r.get_json()["error"]["message"] == "Course not found"
