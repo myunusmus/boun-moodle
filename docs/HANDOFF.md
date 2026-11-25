@@ -116,6 +116,11 @@ After this lands, tests keep working because `TestConfig` keeps `AUTH_DEV_MODE=T
       e-mail domain, 409 on duplicate), `POST /auth/login` (Bearer token, 60 min,
       `JWT_ACCESS_TOKEN_MINUTES`), JWT verified in `_resolve_user`. Tests in
       `tests/test_auth.py`; a `bearer(token)` helper lives there.
+- [x] **Start-up secret check** (`app/auth/secrets_check.py`): with
+      `AUTH_DEV_MODE=false` the app refuses to start unless `SECRET_KEY` and
+      `JWT_SECRET_KEY` are set to real values (JWT key >= 32 bytes).
+      **Person 3:** set both on Cloud Run (Secret Manager), e.g.
+      `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
 - [ ] `db/policies.sql`: `moodle_app` / `moodle_readonly` roles, grants, RLS.
 - [ ] HTTPS on Cloud Run: verify, plus HSTS / `ProxyFix`.
 

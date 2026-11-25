@@ -185,3 +185,31 @@ def test_jwt_works_for_role_protected_route(client, seed):
 def test_dev_header_rejected_when_dev_mode_off(app, client, seed):
     app.config["AUTH_DEV_MODE"] = False
     assert client.get(ME, headers={"X-Dev-User-Id": str(seed["admin"])}).status_code == 401
+
+
+# --- production secret check ------------------------------------------------------
+
+def _prod_config(**overrides):
+    """A production-like config class (dev mode and testing off) with the given overrides."""
+    from app.config import Config
+    attrs = {"AUTH_DEV_MODE": False, "TESTING": False, "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:"}
+    attrs.update(overrides)
+    return type("ProdConfig", (Config,), attrs)
+
+
+@pytest.mark.parametrize("overrides", [
+    {},                                                                  # config.py defaults
+    {"SECRET_KEY": "x" * 40, "JWT_SECRET_KEY": "change-me-too"},         # .env.example value
+    {"SECRET_KEY": "x" * 40, "JWT_SECRET_KEY": "too-short"},
+    {"SECRET_KEY": "change-me", "JWT_SECRET_KEY": "k" * 40},
+])
+def test_production_refuses_weak_secrets(overrides):
+    from app import create_app
+    with pytest.raises(RuntimeError, match="insecure secrets"):
+        create_app(_prod_config(**overrides))
+
+
+def test_production_starts_with_strong_secrets():
+    from app import create_app
+    app = create_app(_prod_config(SECRET_KEY="s" * 40, JWT_SECRET_KEY="k" * 40))
+    assert app.config["AUTH_DEV_MODE"] is False
