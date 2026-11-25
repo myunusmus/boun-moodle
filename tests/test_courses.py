@@ -58,3 +58,12 @@ def test_unknown_course_returns_404(client, seed):
     r = client.get("/api/v1/courses/999")
     assert r.status_code == 404
     assert r.get_json()["error"]["message"] == "Course not found"
+
+
+def test_course_text_fields_validated(client, seed):
+    h = as_user(seed["instructor"])
+    base = {"code": "CMPE 150", "term": "2026-Fall"}
+    assert client.post("/api/v1/courses", headers=h, json={**base, "title": "a" * 201}).status_code == 400
+    assert client.post("/api/v1/courses", headers=h, json={**base, "title": 5}).status_code == 400
+    assert client.post("/api/v1/courses", headers=h,
+                       json={**base, "title": "Intro", "description": ["x"]}).status_code == 400

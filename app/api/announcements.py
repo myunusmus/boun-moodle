@@ -11,11 +11,11 @@ from flask import Blueprint, jsonify, url_for
 from sqlalchemy import select
 
 from ..auth import current_user, ensure_course_manager, login_required, role_required
-from ..errors import APIError
 from ..extensions import db
 from ..models import Announcement, Course
 from ..utils import json_body, paginate, require_fields
 from ._access import ensure_can_view_course
+from ._validation import text_field
 
 bp = Blueprint("announcements", __name__)
 
@@ -42,15 +42,12 @@ def create_announcement(course_id: int):
     ensure_course_manager(course)
     data = json_body()
     require_fields(data, ("title", "body"))
-    for field in ("title", "body"):
-        if not isinstance(data[field], str) or not data[field].strip():
-            raise APIError(400, f"'{field}' must be a non-empty string")
 
     announcement = Announcement(
         course_id=course.id,
         author_id=current_user().id,
-        title=data["title"].strip(),
-        body=data["body"].strip(),
+        title=text_field(data, "title", max_len=200),
+        body=text_field(data, "body"),
     )
     db.session.add(announcement)
     db.session.commit()

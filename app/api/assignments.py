@@ -30,6 +30,7 @@ from ..models import Assignment, Course
 from ..services import holidays
 from ..utils import json_body, paginate, parse_datetime, require_fields
 from ._access import ensure_can_view_course, local_date, to_utc
+from ._validation import positive_number, text_field
 
 bp = Blueprint("assignments", __name__)
 
@@ -39,21 +40,15 @@ UPDATABLE = ("title", "description", "due_at", "max_points")
 def _validate_and_apply(assignment: Assignment, data: dict) -> None:
     """Validate fields present in `data` and copy them onto `assignment`."""
     if "title" in data:
-        title = str(data["title"] or "").strip()
-        if not title:
-            raise APIError(400, "'title' must not be empty")
-        assignment.title = title
+        assignment.title = text_field(data, "title", max_len=200)
     if "description" in data:
-        assignment.description = data["description"]
+        assignment.description = text_field(data, "description", required=False)
     if "due_at" in data:
         if not isinstance(data["due_at"], str):
             raise APIError(400, "'due_at' must be an ISO-8601 datetime")
         assignment.due_at = to_utc(parse_datetime(data["due_at"], "due_at"))
     if "max_points" in data:
-        value = data["max_points"]
-        if not isinstance(value, (int, float)) or isinstance(value, bool) or value <= 0:
-            raise APIError(400, "'max_points' must be a positive number")
-        assignment.max_points = float(value)
+        assignment.max_points = positive_number(data, "max_points")
 
 
 def holiday_warnings(assignment: Assignment) -> List[str]:

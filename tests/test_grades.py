@@ -71,3 +71,10 @@ def test_course_grades(client, seed, subs):
     assert client.get("/api/v1/courses/2/grades", headers=as_user(seed["students"][0])).status_code == 403
     assert client.get("/api/v1/courses/999/grades", headers=h).status_code == 404
     assert client.get("/api/v1/courses/1/grades").status_code == 401
+
+
+def test_non_finite_points_rejected(client, seed, subs):
+    h = {**as_user(seed["instructor"]), "Content-Type": "application/json"}
+    url = f"/api/v1/submissions/{subs['s1']}/grade"
+    assert client.put(url, headers=h, data='{"points": NaN}').status_code == 400
+    assert client.put(url, headers=h, data='{"points": Infinity}').status_code == 400

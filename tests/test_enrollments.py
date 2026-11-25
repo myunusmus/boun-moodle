@@ -112,3 +112,8 @@ def test_my_courses(client, seed):
     assert r.get_json()["total"] == 2
 
     assert client.get("/api/v1/users/me/courses").status_code == 401
+
+
+def test_admin_sees_all_courses(client, seed):
+    r = client.get("/api/v1/users/me/courses", headers=as_user(seed["admin"]))
+    assert r.status_code == 200 and r.get_json()["total"] == 2

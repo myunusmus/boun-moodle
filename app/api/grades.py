@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from flask import Blueprint, jsonify, url_for
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from ..auth import current_user, ensure_course_manager, login_required, role_required
 from ..errors import APIError
@@ -18,6 +19,7 @@ from ..models import Assignment, Course, Grade, Submission
 from ..models._base import utcnow
 from ..utils import json_body, paginate, require_fields
 from ._access import is_course_manager, is_enrolled
+from ._validation import finite_number, text_field
 
 bp = Blueprint("grades", __name__)
 
@@ -32,25 +34,25 @@ def grade_submission(submission_id: int):
 
     data = json_body()
     require_fields(data, ("points",))
-    points = data["points"]
-    if not isinstance(points, (int, float)) or isinstance(points, bool):
-        raise APIError(400, "'points' must be a number")
+    points = finite_number(data["points"], "points")
     if not 0 <= points <= assignment.max_points:
         raise APIError(400, f"'points' must be between 0 and {assignment.max_points:g}")
-    feedback = data.get("feedback")
-    if feedback is not None and not isinstance(feedback, str):
-        raise APIError(400, "'feedback' must be a string")
+    feedback = text_field(data, "feedback", required=False) or None
 
     grade = submission.grade
     created = grade is None
     if created:
         grade = Grade(submission_id=submission.id)
         db.session.add(grade)
-    grade.points = float(points)
+    grade.points = points
     grade.feedback = feedback
     grade.graded_by = current_user().id
     grade.graded_at = utcnow()
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError:          # another request graded it at the same moment
+        db.session.rollback()
+        raise APIError(409, "This submission was graded concurrently, please retry")
 
     response = jsonify(grade.to_dict())
     response.status_code = 201 if created else 200

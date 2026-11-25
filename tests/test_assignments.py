@@ -128,3 +128,15 @@ def test_delete_assignment(client, seed):
     assert client.delete(f"/api/v1/assignments/{aid}", headers=as_user(seed["students"][0])).status_code == 403
     assert client.delete(f"/api/v1/assignments/{aid}", headers=as_user(seed["instructor"])).status_code == 204
     assert client.get(f"/api/v1/assignments/{aid}", headers=as_user(seed["instructor"])).status_code == 404
+
+
+def test_bad_input_never_reaches_the_database(client, seed):
+    """Regression: these used to return 500 or store junk (and would 500 on PostgreSQL)."""
+    h = {**as_user(seed["instructor"]), "Content-Type": "application/json"}
+    base = '{"title": "x", "due_at": "2026-12-01T10:00:00", "max_points": %s}'
+    assert client.post("/api/v1/courses/1/assignments", headers=h, data=base % "NaN").status_code == 400
+    assert client.post("/api/v1/courses/1/assignments", headers=h, data=base % "Infinity").status_code == 400
+    assert _create(client, seed, title={"a": 1}).status_code == 400
+    assert _create(client, seed, description={"a": 1}).status_code == 400
+    assert _create(client, seed, title="a" * 201).status_code == 400       # VARCHAR(200)
+    assert _create(client, seed, title="a" * 200).status_code == 201

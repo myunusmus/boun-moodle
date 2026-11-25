@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from flask import Blueprint, jsonify, url_for
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from ..auth import current_user, login_required, role_required
 from ..errors import APIError
@@ -52,7 +53,11 @@ def submit(assignment_id: int):
     submission.content = content.strip()
     submission.submitted_at = now
     submission.is_late = now > stored_utc(assignment.due_at)
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError:          # a parallel first submission won the unique constraint
+        db.session.rollback()
+        raise APIError(409, "A submission was created concurrently, please retry")
 
     response = jsonify(submission.to_dict())
     if created:

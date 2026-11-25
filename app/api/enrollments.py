@@ -12,7 +12,8 @@
                                                            (null clears the grade)
     GET    /api/v1/users/me/courses                   200  paginated courses of the current user:
                                                            student -> enrolled courses,
-                                                           instructor/admin -> courses they teach
+                                                           instructor -> courses they teach,
+                                                           admin -> every course
 """
 from __future__ import annotations
 
@@ -139,11 +140,12 @@ def set_letter_grade(course_id: int, user_id: int):
 @bp.get("/users/me/courses")
 @login_required
 def my_courses():
-    """Courses of the current user: enrolled courses for students, taught courses otherwise."""
+    """Courses of the current user: enrolled (student), taught (instructor) or all (admin)."""
     user = current_user()
     query = select(Course).order_by(Course.term.desc(), Course.code, Course.section)
     if user.role == "student":
         query = query.join(Enrollment, Enrollment.course_id == Course.id).where(Enrollment.user_id == user.id)
-    else:
+    elif user.role == "instructor":
         query = query.where(Course.instructor_id == user.id)
+    # admin: every course (admins manage all of them)
     return jsonify(paginate(query)), 200

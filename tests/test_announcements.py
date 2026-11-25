@@ -48,3 +48,7 @@ def test_delete_permissions(client, seed):
     assert client.delete(f"/api/v1/announcements/{aid}", headers=as_user(seed["students"][0])).status_code == 403
     assert client.delete("/api/v1/announcements/999", headers=as_user(seed["admin"])).status_code == 404
     assert client.delete(f"/api/v1/announcements/{aid}", headers=as_user(seed["admin"])).status_code == 204
+
+
+def test_long_title_rejected(client, seed):
+    assert _post(client, seed, title="a" * 201).status_code == 400
