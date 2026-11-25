@@ -16,6 +16,10 @@ No credentials -> 401 "Authentication required". A malformed, expired or
 wrongly signed token -> 401 "Invalid or expired token". Flask-JWT-Extended's
 own error handlers (which answer 422 with a different JSON shape) are never
 reached, so all auth errors use the uniform API error format.
+
+After authentication the user id is also handed to PostgreSQL
+(`db_context.set_db_user`) so the row-level security policies in
+db/policies.sql know who is acting.
 """
 from __future__ import annotations
 
@@ -30,6 +34,7 @@ from jwt.exceptions import PyJWTError
 from ..errors import APIError
 from ..extensions import db
 from ..models import User
+from .db_context import set_db_user
 
 
 def _user_from_dev_header() -> Optional[User]:
@@ -79,6 +84,7 @@ def login_required(fn: Callable) -> Callable:
         if user is None:
             raise APIError(401, "Authentication required")
         g.current_user = user
+        set_db_user(user.id)   # for the PostgreSQL row-level security policies
         return fn(*args, **kwargs)
 
     return wrapper

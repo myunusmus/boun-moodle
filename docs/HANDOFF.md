@@ -121,7 +121,20 @@ After this lands, tests keep working because `TestConfig` keeps `AUTH_DEV_MODE=T
       `JWT_SECRET_KEY` are set to real values (JWT key >= 32 bytes).
       **Person 3:** set both on Cloud Run (Secret Manager), e.g.
       `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
-- [ ] `db/policies.sql`: `moodle_app` / `moodle_readonly` roles, grants, RLS.
+- [x] **DB role policies** (`p2/db-policies`): `db/policies.sql` creates
+      `moodle_app` (DML only, no DDL/TRUNCATE, no `DELETE` on `users`) and
+      `moodle_readonly` (read-only, no `password_hash`), default privileges for
+      future tables, and row-level security on `submissions`/`grades` writes
+      (the app passes the user id per transaction, `app/auth/db_context.py`).
+      `db/verify_policies.sql` proves it (run as each role; demo-friendly).
+      Verified on PostgreSQL 16 with a non-superuser owner (like Cloud SQL):
+      the full test suite passes as `moodle_app`.
+      **Person 3, after `flask db upgrade` on Cloud SQL (as `postgres`):**
+      `psql "<admin url>" -v app_password=... -v readonly_password=... -f db/policies.sql`,
+      then set Cloud Run's `DATABASE_URL` to the `moodle_app` user. Re-run the
+      script after migrations (idempotent). Tests that insert rows directly with
+      `db.session` (no logged-in user) would be blocked by RLS on PostgreSQL; on
+      SQLite/CI nothing changes.
 - [ ] HTTPS on Cloud Run: verify, plus HSTS / `ProxyFix`.
 
 ## 6. Rules that prevent merge pain
