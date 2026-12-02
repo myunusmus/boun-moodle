@@ -89,11 +89,27 @@ Your files: `app/services/`, `app/api/{calendar,reading_list}.py`, `Dockerfile`,
       `db upgrade` against Cloud SQL. From now on, schema changes = new migration.
       Coordinate with Person 2: tables are created by the owner role, the app
       later runs as the low-privilege `moodle_app` role (`db/policies.sql`).
+- [ ] **Apply the DB role policies** (after `db upgrade`, from Person 2, PR #3).
+      Run as the `postgres` user (it owns the tables); pick two strong passwords:
+      ```bash
+      psql "postgresql://postgres:<pw>@<host>:5432/boun_moodle" \
+           -v app_password='<pw1>' -v readonly_password='<pw2>' -f db/policies.sql
+      # check: every line must say OK (changes are rolled back)
+      psql "postgresql://moodle_app:<pw1>@<host>:5432/boun_moodle" -f db/verify_policies.sql
+      ```
+      Re-run `db/policies.sql` after every migration that adds a table (it is
+      idempotent). Migrations always run as `postgres`, never as `moodle_app`.
 - [ ] **Deploy to Cloud Run**: build with the Dockerfile, connect to Cloud SQL
       (Cloud SQL connector / `--add-cloudsql-instances` + unix socket URL),
       set env vars (`DATABASE_URL`, `SECRET_KEY`, `JWT_SECRET_KEY`,
       `AUTH_DEV_MODE=false`), ideally from Secret Manager. Cloud Run gives the
       HTTPS URL Person 2 needs for the HTTPS requirement.
+      * `DATABASE_URL` must use the **`moodle_app`** user, not `postgres`.
+      * `SECRET_KEY` and `JWT_SECRET_KEY` must be real random values, the JWT
+        key at least 32 characters:
+        `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+        With `AUTH_DEV_MODE=false` and a placeholder or short key the app
+        **refuses to start** on purpose (`app/auth/secrets_check.py`, PR #2).
 - [ ] **Open Library**: implement `app/services/openlibrary.fetch_book` (endpoint
       and response shape are in its docstring) following `holidays.py`, then the
       three routes in `app/api/reading_list.py`, with mocked tests.
@@ -121,7 +137,20 @@ After this lands, tests keep working because `TestConfig` keeps `AUTH_DEV_MODE=T
       `JWT_SECRET_KEY` are set to real values (JWT key >= 32 bytes).
       **Person 3:** set both on Cloud Run (Secret Manager), e.g.
       `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
-- [ ] `db/policies.sql`: `moodle_app` / `moodle_readonly` roles, grants, RLS.
+- [x] **DB role policies** (`p2/db-policies`): `db/policies.sql` creates
+      `moodle_app` (DML only, no DDL/TRUNCATE, no `DELETE` on `users`) and
+      `moodle_readonly` (read-only, no `password_hash`), default privileges for
+      future tables, and row-level security on `submissions`/`grades` writes
+      (the app passes the user id per transaction, `app/auth/db_context.py`).
+      `db/verify_policies.sql` proves it (run as each role; demo-friendly).
+      Verified on PostgreSQL 16 with a non-superuser owner (like Cloud SQL):
+      the full test suite passes as `moodle_app`.
+      **Person 3, after `flask db upgrade` on Cloud SQL (as `postgres`):**
+      `psql "<admin url>" -v app_password=... -v readonly_password=... -f db/policies.sql`,
+      then set Cloud Run's `DATABASE_URL` to the `moodle_app` user. Re-run the
+      script after migrations (idempotent). Tests that insert rows directly with
+      `db.session` (no logged-in user) would be blocked by RLS on PostgreSQL; on
+      SQLite/CI nothing changes.
 - [ ] HTTPS on Cloud Run: verify, plus HSTS / `ProxyFix`.
 
 ## 6. Rules that prevent merge pain
