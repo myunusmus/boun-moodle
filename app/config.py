@@ -25,6 +25,11 @@ class Config:
     # MUST be false in production. See app/auth/decorators.py.
     AUTH_DEV_MODE = _bool("AUTH_DEV_MODE")
 
+    # HTTPS (app/auth/https.py). Cloud Run = 1 proxy (Google front end) that
+    # terminates TLS and sets X-Forwarded-Proto/-For. 0 disables ProxyFix / HSTS.
+    PROXY_FIX_HOPS = int(os.environ.get("PROXY_FIX_HOPS", "1"))
+    HSTS_MAX_AGE = int(os.environ.get("HSTS_MAX_AGE", "31536000"))   # 1 year
+
     EXTERNAL_TIMEOUT = float(os.environ.get("EXTERNAL_TIMEOUT", "5"))
     HOLIDAY_COUNTRY_CODE = "TR"
 

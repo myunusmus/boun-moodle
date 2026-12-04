@@ -151,7 +151,16 @@ After this lands, tests keep working because `TestConfig` keeps `AUTH_DEV_MODE=T
       script after migrations (idempotent). Tests that insert rows directly with
       `db.session` (no logged-in user) would be blocked by RLS on PostgreSQL; on
       SQLite/CI nothing changes.
-- [ ] HTTPS on Cloud Run: verify, plus HSTS / `ProxyFix`.
+- [x] **HTTPS** (`p2/https`, `app/auth/https.py`): Cloud Run serves TLS and
+      redirects `http://` -> `https://` (verified on the live URL: 302 then 200).
+      The app adds `ProxyFix` (trusts Cloud Run's `X-Forwarded-Proto/-For`, so
+      `request.is_secure`, client IP and absolute URLs are correct), an HSTS
+      header (`max-age=31536000; includeSubDomains`, HTTPS responses only) and
+      `X-Content-Type-Options` / `X-Frame-Options` / `Referrer-Policy`.
+      Defaults fit Cloud Run (`PROXY_FIX_HOPS=1`, `HSTS_MAX_AGE=31536000`), so no
+      new env var is needed. Tests: `tests/test_https.py`.
+      **Person 3:** redeploy after merge, then check with
+      `curl -sI https://<url>/health | grep -i strict-transport`.
 
 ## 6. Rules that prevent merge pain
 
