@@ -41,9 +41,9 @@ Status: ✅ done · 🚧 stub (returns 501) · ⬜ planned
 | GET | `/announcements/<id>` | enrolled, manager | 200 | P1 | ✅ |
 | DELETE | `/announcements/<id>` | manager | 204 | P1 | ✅ |
 | GET | `/calendar/holidays?year=` | public | 200 / 502 | P3 | ✅ |
-| GET | `/courses/<cid>/reading-list` | logged in | 200 | P3 | 🚧 |
-| POST | `/courses/<cid>/reading-list` | manager | 201 / 404 / 502 | P3 | 🚧 |
-| DELETE | `/courses/<cid>/reading-list/<id>` | manager | 204 | P3 | 🚧 |
+| GET | `/courses/<cid>/reading-list` | logged in | 200 | P3 | ✅ |
+| POST | `/courses/<cid>/reading-list` | manager | 201 / 400 / 404 / 409 / 502 | P3 | ✅ |
+| DELETE | `/courses/<cid>/reading-list/<id>` | manager | 204 / 403 / 404 | P3 | ✅ |
 
 Detailed rules for each stub are in the docstring at the top of its file in `app/api/`.
 Update the Status column in the same PR that implements an endpoint.

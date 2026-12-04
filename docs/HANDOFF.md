@@ -82,23 +82,21 @@ docstring up to date, status in `docs/API.md` changed to ✅.
 Your files: `app/services/`, `app/api/{calendar,reading_list}.py`, `Dockerfile`,
 `docker-compose.yml`, `migrations/`, `README.md` (deployment part).
 
-- [ ] **Cloud SQL**: create a PostgreSQL instance on GCP (smallest tier, same
-      region as Cloud Run, e.g. `europe-west1`), database `boun_moodle`. Share the
-      connection string with the team privately; never commit it.
-- [ ] **Migrations**: `flask --app wsgi db init`, `db migrate -m "initial"`,
-      `db upgrade` against Cloud SQL. From now on, schema changes = new migration.
-      Coordinate with Person 2: tables are created by the owner role, the app
-      later runs as the low-privilege `moodle_app` role (`db/policies.sql`).
-- [ ] **Apply the DB role policies** (after `db upgrade`, from Person 2, PR #3).
-      Run as the `postgres` user (it owns the tables); pick two strong passwords:
-      ```bash
-      psql "postgresql://postgres:<pw>@<host>:5432/boun_moodle" \
-           -v app_password='<pw1>' -v readonly_password='<pw2>' -f db/policies.sql
-      # check: every line must say OK (changes are rolled back)
-      psql "postgresql://moodle_app:<pw1>@<host>:5432/boun_moodle" -f db/verify_policies.sql
-      ```
-      Re-run `db/policies.sql` after every migration that adds a table (it is
-      idempotent). Migrations always run as `postgres`, never as `moodle_app`.
+- [x] **Cloud SQL**: PostgreSQL 18 instance `dsai523`
+      (`cloud-computing-lab-1-510008:europe-west1:dsai523`, `europe-west1`),
+      database `boun_moodle`, schema applied with `db upgrade` and seeded.
+      Connection happens through the Cloud SQL Auth Proxy; the public IP needs
+      no authorized networks.
+- [x] **Migrations**: `migrations/` (initial schema, `fe62fbde0093`) is committed.
+      `flask --app wsgi db init/migrate/upgrade`; in production run the upgrade
+      with the owner credentials, never `db.create_all()`. Schema changes from
+      now on = a new migration.
+- [x] **Apply the DB role policies** (after `db upgrade`, from Person 2, PR #3).
+      Applied on the Cloud SQL instance as `postgres`; all checks in
+      `db/verify_policies.sql` pass as `moodle_app` and `moodle_readonly`
+      (PostgreSQL 18). Re-run `db/policies.sql` after every migration that adds
+      a table (it is idempotent). Migrations always run as `postgres`, never as
+      `moodle_app`. Full commands: `docs/DEPLOYMENT.md` sections 2-3.
 - [ ] **Deploy to Cloud Run**: build with the Dockerfile, connect to Cloud SQL
       (Cloud SQL connector / `--add-cloudsql-instances` + unix socket URL),
       set env vars (`DATABASE_URL`, `SECRET_KEY`, `JWT_SECRET_KEY`,
@@ -110,9 +108,10 @@ Your files: `app/services/`, `app/api/{calendar,reading_list}.py`, `Dockerfile`,
         `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
         With `AUTH_DEV_MODE=false` and a placeholder or short key the app
         **refuses to start** on purpose (`app/auth/secrets_check.py`, PR #2).
-- [ ] **Open Library**: implement `app/services/openlibrary.fetch_book` (endpoint
-      and response shape are in its docstring) following `holidays.py`, then the
-      three routes in `app/api/reading_list.py`, with mocked tests.
+- [x] **Open Library**: `app/services/openlibrary.fetch_book` and the three
+      routes in `app/api/reading_list.py` are implemented (cache, timeout,
+      `ExternalServiceError` -> 502), with mocked tests in
+      `tests/test_reading_list.py`. Verified against the live API.
 - [ ] Help Person 1 wire the holiday warning into assignments (Section 3).
 - [ ] **README**: deployment section, live URL, example curl calls; check every
       file has a module docstring (documentation is 10 points).

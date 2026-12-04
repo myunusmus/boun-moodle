@@ -59,8 +59,10 @@ flask --app wsgi run --debug   # http://127.0.0.1:5000
 pytest -q
 ```
 
-Until JWT login is finished, local requests authenticate with the development
-header `X-Dev-User-Id: <user id>` (only when `AUTH_DEV_MODE=true`):
+Local requests authenticate with `POST /api/v1/auth/login` and
+`Authorization: Bearer <token>` (roles: `student`, `instructor`, `admin`). While
+`AUTH_DEV_MODE=true` the development header `X-Dev-User-Id: <user id>` is also
+accepted; it must never be enabled in production:
 
 ```bash
 curl http://127.0.0.1:5000/api/v1/courses
@@ -71,7 +73,19 @@ curl -X POST http://127.0.0.1:5000/api/v1/courses -H 'X-Dev-User-Id: 2' \
 
 ## Deployment
 
-_TODO (Person 3): Cloud SQL instance, Cloud Run service, secrets, migrations._
+The app is deployed to Cloud Run behind managed HTTPS and connects to a
+PostgreSQL 16 instance on Google Cloud SQL over the Cloud SQL unix socket, as
+the least-privilege `moodle_app` role with row-level security.
+
+Step-by-step runbook (instance, migrations, policies, Secret Manager, Cloud Run,
+smoke tests, troubleshooting): **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**.
+
+```bash
+flask --app wsgi db upgrade     # schema via Flask-Migrate (never db.create_all in prod)
+psql "$ADMIN_DATABASE_URL" -v app_password=... -v readonly_password=... -f db/policies.sql
+```
+
+Live URL: _to be filled in after the first deployment._
 
 ## Team
 
