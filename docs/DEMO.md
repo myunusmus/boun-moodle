@@ -46,32 +46,49 @@ Run **folder 2** and **folder 3** in Postman and point at each status:
 
 ## 3. Security (~3 min, Person 2)
 
-1. **Login**: `POST /auth/login` returns a Bearer token; `GET /auth/me` shows
-   the user. Wrong password → `401` with the same message as an unknown e-mail.
-2. **Role enforcement**: run a manager-only request with the student token →
-   `403` with `required_roles`.
-3. **HTTPS**: open the Cloud Run URL in the browser, show the padlock; repeat
-   one request with `curl.exe https://...`.
-4. **Password hashing** (run as `postgres` or `moodle_app` through the proxy):
-   ```sql
-   SELECT email, left(password_hash, 20) || '...' FROM users;
+Steps 1-4 are scripted: `scripts/demo_security.sh` (macOS/Linux, needs `curl`
+and `jq`) runs them against the live Cloud Run URL and waits for Enter before
+each step, so you can talk over it. `BASE_URL=http://127.0.0.1:5000` runs it
+locally (the HTTPS step is then skipped). It registers one throw-away student
+and deletes the course it creates.
+
+1. **HTTPS**: `http://` → `302` to `https://` (Cloud Run). The `https://`
+   response carries `Strict-Transport-Security`, `X-Content-Type-Options`,
+   `X-Frame-Options` and `Referrer-Policy` (`app/auth/https.py`). Also open the
+   URL in the browser and show the padlock. Explain `ProxyFix`: TLS ends at
+   Google's front end, so the app trusts exactly one proxy's
+   `X-Forwarded-Proto/-For` to know the request was HTTPS.
+2. **Accounts**: a gmail address → `400`; `@std.bogazici.edu.tr` → `201` with
+   `role: student` even though the body asked for `admin`; same e-mail → `409`.
+3. **Login**: `200` with a Bearer JWT (60 min). Wrong password and unknown
+   e-mail give the same `401` message, so accounts cannot be enumerated.
+4. **Role enforcement**: no token → `401`; student creates a course → `403`
+   with `required_roles`; a token with one changed signature character → `401`;
+   instructor → `201`.
+5. **Password hashing** (through the Cloud SQL proxy, as `postgres`):
+   ```bash
+   psql "host=127.0.0.1 port=5433 user=postgres dbname=boun_moodle" \
+     -c "SELECT email, left(password_hash, 30) || '...' AS hash FROM users LIMIT 4;"
    ```
-   Show that no plaintext is stored.
-5. **Database policies** (the strong part):
-   ```powershell
-   docker run --rm -i --network boun-moodle_default -e PGPASSWORD="<app pw>" `
-     postgres:16 psql "host=boun-moodle-sqlproxy port=5432 user=moodle_app dbname=boun_moodle" `
-     -f - < db/verify_policies.sql
+   Salted `pbkdf2:sha256` hashes (`User.set_password`), no plaintext anywhere.
+6. **Database policies** (the strong part):
+   ```bash
+   psql "host=127.0.0.1 port=5433 user=moodle_app dbname=boun_moodle" -f db/verify_policies.sql
+   psql "host=127.0.0.1 port=5433 user=moodle_readonly dbname=boun_moodle" -f db/verify_policies.sql
    ```
    Let the `OK` lines scroll: no DDL, no `DELETE` from `users`, cross-student
-   submission rejected by RLS, grades only writable by the course instructor.
-   Then run the same file as `moodle_readonly` and show `password_hash` denied.
-6. **Start-up secret check**: in a second terminal
-   ```powershell
-   $env:AUTH_DEV_MODE="false"; $env:SECRET_KEY="change-me"; $env:JWT_SECRET_KEY="change-me-too"
-   .\.venv\Scripts\flask.exe --app wsgi routes
+   submission rejected by RLS, grades only writable by the course instructor;
+   `moodle_readonly` cannot read `password_hash`. Everything is rolled back.
+   (Windows/Docker variant: `docker run --rm -i --network boun-moodle_default
+   -e PGPASSWORD=... postgres:16 psql "host=boun-moodle-sqlproxy port=5432
+   user=moodle_app dbname=boun_moodle" -f - < db/verify_policies.sql`.)
+7. **Start-up secret check**:
+   ```bash
+   AUTH_DEV_MODE=false SECRET_KEY=change-me JWT_SECRET_KEY=change-me-too \
+     flask --app wsgi routes
    ```
-   The app refuses to start. Explain why a guessable JWT key is fatal.
+   The app refuses to start. Explain why a guessable JWT key is fatal: anyone
+   could sign their own admin token.
 
 ## 4. Cloud database and external APIs (~3 min, Person 3)
 

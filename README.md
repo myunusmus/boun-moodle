@@ -15,7 +15,7 @@ versioned REST API backed by a cloud PostgreSQL database.
 | External REST services | Nager.Date (Turkish public holidays -> due-date warnings), Open Library (course reading lists) - `app/services/` |
 | Cloud database | PostgreSQL on Google Cloud SQL via SQLAlchemy (`DATABASE_URL`) |
 | Documentation | Docstrings in every module + this README |
-| Option 2: HTTPS | Served by Cloud Run (managed TLS, HTTP -> HTTPS) |
+| Option 2: HTTPS | Cloud Run managed TLS (HTTP -> HTTPS) + `ProxyFix`, HSTS and security headers - `app/auth/https.py` |
 | Option 2: hash-based authentication | Salted password hashes + JWT - `app/auth/` |
 | Option 2: user accounts & access management | Roles `student` / `instructor` / `admin`, `@role_required` |
 | Option 2: role-based DB policies | Least-privilege Postgres roles - `db/policies.sql` |
