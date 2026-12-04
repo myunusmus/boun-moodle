@@ -11,13 +11,11 @@ client ──HTTPS──► Cloud Run (gunicorn, Flask) ──unix socket──�
                         └──► openlibrary.org      (moodle_app / moodle_readonly, RLS)
 ```
 
-**Status.** The whole chain below the cloud has been rehearsed locally on
-PostgreSQL 16 (same major version as Cloud SQL): migrations applied, demo data
-seeded, `db/policies.sql` applied, all checks in `db/verify_policies.sql` pass as
-`moodle_app` and `moodle_readonly`, and the API was exercised end to end
-(login → assignment → submission → grade) with the app connected as
-`moodle_app` with row-level security on. The GCP commands themselves have not
-been executed yet on this project.
+**Status.** Deployed on 2026-12-04: Cloud Run service `boun-moodle` in
+`europe-west1`, database `boun_moodle` on Cloud SQL, secrets in Secret Manager,
+live at https://boun-moodle-64117263827.europe-west1.run.app. The local
+rehearsal below is still the way to reproduce it on a machine without GCP
+access.
 
 Replace every `<...>` placeholder. Commands are PowerShell, the shell used on
 the development machine.

@@ -74,8 +74,9 @@ curl -X POST http://127.0.0.1:5000/api/v1/courses -H 'X-Dev-User-Id: 2' \
 ## Deployment
 
 The app is deployed to Cloud Run behind managed HTTPS and connects to a
-PostgreSQL 16 instance on Google Cloud SQL over the Cloud SQL unix socket, as
-the least-privilege `moodle_app` role with row-level security.
+PostgreSQL 18 instance on Google Cloud SQL over the Cloud SQL unix socket, as
+the least-privilege `moodle_app` role with row-level security. Secrets
+(`DATABASE_URL`, `SECRET_KEY`, `JWT_SECRET_KEY`) live in Secret Manager.
 
 Step-by-step runbook (instance, migrations, policies, Secret Manager, Cloud Run,
 smoke tests, troubleshooting): **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**.
@@ -85,7 +86,12 @@ flask --app wsgi db upgrade     # schema via Flask-Migrate (never db.create_all 
 psql "$ADMIN_DATABASE_URL" -v app_password=... -v readonly_password=... -f db/policies.sql
 ```
 
-Live URL: _to be filled in after the first deployment._
+**Live API:** https://boun-moodle-64117263827.europe-west1.run.app
+
+```bash
+curl https://boun-moodle-64117263827.europe-west1.run.app/health
+curl https://boun-moodle-64117263827.europe-west1.run.app/api/v1/courses
+```
 
 ## Team
 

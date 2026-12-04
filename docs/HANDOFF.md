@@ -97,11 +97,11 @@ Your files: `app/services/`, `app/api/{calendar,reading_list}.py`, `Dockerfile`,
       (PostgreSQL 18). Re-run `db/policies.sql` after every migration that adds
       a table (it is idempotent). Migrations always run as `postgres`, never as
       `moodle_app`. Full commands: `docs/DEPLOYMENT.md` sections 2-3.
-- [ ] **Deploy to Cloud Run**: build with the Dockerfile, connect to Cloud SQL
-      (Cloud SQL connector / `--add-cloudsql-instances` + unix socket URL),
-      set env vars (`DATABASE_URL`, `SECRET_KEY`, `JWT_SECRET_KEY`,
-      `AUTH_DEV_MODE=false`), ideally from Secret Manager. Cloud Run gives the
-      HTTPS URL Person 2 needs for the HTTPS requirement.
+- [x] **Deploy to Cloud Run**: live at
+      https://boun-moodle-64117263827.europe-west1.run.app (region
+      `europe-west1`, image in Artifact Registry, secrets from Secret Manager,
+      `--add-cloudsql-instances` attached). HTTPS works; **Person 2** can verify
+      it and add HSTS / `ProxyFix` as the last security item.
       * `DATABASE_URL` must use the **`moodle_app`** user, not `postgres`.
       * `SECRET_KEY` and `JWT_SECRET_KEY` must be real random values, the JWT
         key at least 32 characters:
@@ -113,8 +113,8 @@ Your files: `app/services/`, `app/api/{calendar,reading_list}.py`, `Dockerfile`,
       `ExternalServiceError` -> 502), with mocked tests in
       `tests/test_reading_list.py`. Verified against the live API.
 - [ ] Help Person 1 wire the holiday warning into assignments (Section 3).
-- [ ] **README**: deployment section, live URL, example curl calls; check every
-      file has a module docstring (documentation is 10 points).
+- [x] **README**: deployment section, live URL, example curl calls; every file
+      has a module docstring.
 - [ ] **Demo video** script: (1) architecture, (2) Person 1 CRUD + status codes,
       (3) Person 2 register/login/403 for students/HTTPS/DB roles, (4) Person 3
       Cloud SQL console + external APIs + an outage returning 502. Postman
