@@ -24,6 +24,9 @@ def create_app(config_object: type = Config) -> Flask:
     from .auth.secrets_check import check_secrets
     check_secrets(app)   # production must not run with placeholder secrets
 
+    from .auth.https import init_https
+    init_https(app)      # ProxyFix behind Cloud Run + HSTS / security headers
+
     app.json.sort_keys = False      # keep fields in the order to_dict() defines
     app.json.ensure_ascii = False   # return "Ayşe", not "Ay\u015fe"
 
