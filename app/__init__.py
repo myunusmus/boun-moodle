@@ -29,6 +29,9 @@ def create_app(config_object: type = Config) -> Flask:
 
     app.json.sort_keys = False      # keep fields in the order to_dict() defines
     app.json.ensure_ascii = False   # return "Ayşe", not "Ay\u015fe"
+    # Raw UTF-8 needs an explicit charset, or browsers may decode it as Latin-1
+    # and show "AyÅŸe" instead of "Ayşe".
+    app.json.mimetype = "application/json; charset=utf-8"
 
     db.init_app(app)
     migrate.init_app(app, db)
