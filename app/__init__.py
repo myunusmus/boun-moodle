@@ -49,6 +49,17 @@ def create_app(config_object: type = Config) -> Flask:
     from .cli import register_cli
     register_cli(app)
 
+    @app.get("/")
+    def index():
+        """Landing response for the bare URL, pointing to the API and its docs."""
+        return jsonify(
+            service="BOUN Moodle API",
+            version="v1",
+            api="/api/v1",
+            health="/health",
+            docs="docs/API.md in the repository",
+        ), 200
+
     @app.get("/health")
     def health():
         """Liveness probe used by Cloud Run / load balancers."""

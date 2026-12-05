@@ -112,7 +112,7 @@ Your files: `app/services/`, `app/api/{calendar,reading_list}.py`, `Dockerfile`,
       routes in `app/api/reading_list.py` are implemented (cache, timeout,
       `ExternalServiceError` -> 502), with mocked tests in
       `tests/test_reading_list.py`. Verified against the live API.
-- [ ] Help Person 1 wire the holiday warning into assignments (Section 3).
+- [x] Help Person 1 wire the holiday warning into assignments (Section 3): done, `holiday_warnings()` in `app/api/assignments.py`.
 - [x] **README**: deployment section, live URL, example curl calls; every file
       has a module docstring.
 - [ ] **Demo video** script: (1) architecture, (2) Person 1 CRUD + status codes,

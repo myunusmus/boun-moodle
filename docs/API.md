@@ -12,6 +12,7 @@ Status: ✅ done · 🚧 stub (returns 501) · ⬜ planned
 
 | Method | Path | Who | Success | Owner | Status |
 |---|---|---|---|---|---|
+| GET | `/` (no prefix, service info) | public | 200 | - | ✅ |
 | GET | `/health` (no prefix) | public | 200 | - | ✅ |
 | POST | `/auth/register` | public | 201 / 400 / 409 | P2 | ✅ |
 | POST | `/auth/login` | public | 200 `{access_token, token_type, expires_in}` / 401 | P2 | ✅ |
@@ -40,7 +41,7 @@ Status: ✅ done · 🚧 stub (returns 501) · ⬜ planned
 | POST | `/courses/<cid>/announcements` | manager | 201 | P1 | ✅ |
 | GET | `/announcements/<id>` | enrolled, manager | 200 | P1 | ✅ |
 | DELETE | `/announcements/<id>` | manager | 204 | P1 | ✅ |
-| GET | `/calendar/holidays?year=` | public | 200 / 502 | P3 | ✅ |
+| GET | `/calendar/holidays?year=` | public | 200 / 400 / 502 | P3 | ✅ |
 | GET | `/courses/<cid>/reading-list` | logged in | 200 | P3 | ✅ |
 | POST | `/courses/<cid>/reading-list` | manager | 201 / 400 / 404 / 409 / 502 | P3 | ✅ |
 | DELETE | `/courses/<cid>/reading-list/<id>` | manager | 204 / 403 / 404 | P3 | ✅ |

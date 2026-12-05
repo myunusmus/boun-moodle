@@ -48,3 +48,10 @@ def test_external_failure_returns_502(client, monkeypatch):
     r = client.get("/api/v1/calendar/holidays?year=2026")
     assert r.status_code == 502
     assert r.get_json()["error"]["details"]["service"] == "nager.date"
+
+
+@pytest.mark.parametrize("year", ["abc", "2026.5", "1800", "3000"])
+def test_invalid_year_returns_400(client, monkeypatch, year):
+    monkeypatch.setattr(holidays.requests, "get", lambda *a, **k: pytest.fail("no HTTP call expected"))
+    r = client.get(f"/api/v1/calendar/holidays?year={year}")
+    assert r.status_code == 400
